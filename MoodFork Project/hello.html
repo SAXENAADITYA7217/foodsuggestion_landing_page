@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <script>
+        var raw = JSON.stringify({
+            "continent": "",
+            "region": "india",
+            "subRegion": "",
+            "recipeTitle": "",
+            "ingredientUsed": "",
+            "ingredientNotUsed": "",
+            "cookingProcess": "whisk",
+            "utensil": "whisk",
+            "energyMin": 0,
+            "energyMax": 0,
+            "carbohydratesMin": 0,
+            "carbohydratesMax": 0,
+            "fatMin": 20,
+            "fatMax": 0,
+            "proteinMin": 0,
+            "proteinMax": 0
+        });
+
+        var requestOptions = {
+            method: 'POST',
+            headers: { "Content-Type": "application/json" }, // Ensure correct content type
+            body: raw,
+            redirect: 'follow'
+        };
+
+        fetch("https://cosylab.iiitd.edu.in/recipe-search/recipesAdvanced?page=1&pageSize=10", requestOptions)
+            .then(response => response.json()) // Parse response as JSON
+            .then(result => console.log(result)) // Log the parsed JSON
+            .catch(error => console.log('error', error));
+    </script>
+</body>
+</html>

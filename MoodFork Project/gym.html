@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Macronutrient Calculator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+</head>
+<body>
+    <h1>Macronutrient Calculator</h1>
+    <form id="userForm">
+        <label for="weight">Weight (kg):</label>
+        <input type="number" id="weight" name="weight" required>
+        <br><br>
+        <label for="height">Height (m):</label>
+        <input type="number" step="0.01" id="height" name="height" required>
+        <br><br>
+        <label for="age">Age:</label>
+        <input type="number" id="age" name="age" required>
+        <br><br>
+        <label for="gender">Gender:</label>
+        <select id="gender" name="gender" required>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+        </select>
+        <br><br>
+        <button type="button" onclick="getapi()">Submit</button>
+        <div class="row row-cols-1 row-cols-md-4 g-4 mt-1 ms-2 me-2" id="d1"></div>
+    </form>
+    
+    <script>
+        async function getapi() {
+            const gymApiUrl = 'https://gym-calculations.p.rapidapi.com/calculate-macronutrient-ratios';
+            const gymApiOptions = {
+                method: 'POST',
+                headers: {
+                    'x-rapidapi-key': '5251f49d4bmsh6b84733e76684d5p1fab1ajsn9c59a42cce3f',
+                    'x-rapidapi-host': 'gym-calculations.p.rapidapi.com',
+                    'Content-Type': 'application/json'
+                }
+            };
+
+            // Get input values from the form
+            const weight = document.getElementById('weight').value;
+            const height = document.getElementById('height').value;
+            const age = document.getElementById('age').value;
+            const gender = document.getElementById('gender').value;
+
+            // Prepare the body for the request
+            gymApiOptions.body = JSON.stringify({
+                goal: 'maintain',
+                weight: parseFloat(weight),
+                height: parseFloat(height),
+                age: parseInt(age, 10),
+                gender: gender,
+                activity_level: 'sedentary'
+            });
+
+            try {
+                // Fetch data from the Gym API
+                const gymResponse = await fetch(gymApiUrl, gymApiOptions);
+                const gymResult = await gymResponse.json();
+                console.log('Gym API Response:', gymResult);
+
+                // Extract macronutrient values
+                const proteinMax = gymResult.result.protein;
+                const carbohydratesMax = gymResult.result.carbs;
+                const fatMax = gymResult.result.fat;
+
+                // Debug: Log extracted macronutrient values
+                console.log('Protein Max:', proteinMax, 'Carbs Max:', carbohydratesMax, 'Fat Max:', fatMax);
+
+                // Prepare and fetch the `recipesByNutrition` API
+                const nutritionPayload = JSON.stringify({
+                    carbohydratesMax: carbohydratesMax,
+                    fatMax: fatMax,
+                    proteinMax: proteinMax
+                });
+
+                const nutritionOptions = {
+                    method: 'POST',
+                    body: nutritionPayload,
+                    redirect: 'follow'
+                };
+
+                const recipesByNutritionResponse = await fetch(
+                    `https://cosylab.iiitd.edu.in/recipe-search/recipesByNutrition?page=1&pageSize=10&timestamp=${Date.now()}`, // Prevent caching
+                    nutritionOptions
+                );
+                const recipesByNutritionResult = await recipesByNutritionResponse.json();
+                console.log('RecipesByNutrition API Response:', recipesByNutritionResult.payload.data);
+
+                let str = ``;
+
+                recipesByNutritionResult.payload.data.forEach((item) => {
+                    let card = `
+                   <div class="col hello">
+                        <div class="card h-100 blur">
+                            <img src="${item.img_url}" class="card-img-top" alt="Recipe Image" height="210px">
+                            <div class="card-body d-flex flex-column text-primary">
+                                <h5 class="card-title">Recipe: ${item.Recipe_title}</h5>
+                                <h6 class="card-subtitle mb-2 text-muted">Processes: ${item.Processes}</h6>
+                                <a href="${item.url}" class="btn btn-primary mt-auto">Get Recipe</a>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                    str += card;
+                });
+
+                document.querySelector("#d1").innerHTML = str;
+
+                // Prepare and fetch the `recipesAdvanced` API
+                const advancedPayload = JSON.stringify({
+                    continent: "",
+                    region: "india",
+                    subRegion: "",
+                    recipeTitle: "",
+                    ingredientUsed: "",
+                    ingredientNotUsed: "",
+                    cookingProcess: "whisk",
+                    utensil: "whisk",
+                    energyMin: 0,
+                    energyMax: 0,
+                    carbohydratesMin: 0,
+                    carbohydratesMax: carbohydratesMax,
+                    fatMin: 0,
+                    fatMax: fatMax,
+                    proteinMin: 0,
+                    proteinMax: proteinMax
+                });
+
+                const advancedOptions = {
+                    method: 'POST',
+                    headers: { "Content-Type": "application/json" },
+                    body: advancedPayload,
+                    redirect: 'follow'
+                };
+
+                const recipesAdvancedResponse = await fetch(
+                    `https://cosylab.iiitd.edu.in/recipe-search/recipesAdvanced?page=1&pageSize=10&timestamp=${Date.now()}`, // Prevent caching
+                    advancedOptions
+                );
+                const recipesAdvancedResult = await recipesAdvancedResponse.json();
+                console.log('RecipesAdvanced API Response:', recipesAdvancedResult);
+
+                // Show a summary in an alert
+                alert(`Gym API Response:\nProtein: ${proteinMax}\nCarbohydrates: ${carbohydratesMax}\nFat: ${fatMax}`);
+            } catch (error) {
+                console.error('Error:', error);
+                alert("Error: " + error.message);
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+</body>
+</html>
